@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajuste de Nivelamento</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Ajuste de Nivelamento</strong>
+    <span id="conexao" role="status">Conectando…</span>
+  </header>
+  <main>
+    <div class="topo">
+      <h1>Painel de ordens</h1>
+      <button id="limpar" class="perigo" type="button" disabled>Limpar todos os dados</button>
+    </div>
+
+    <section class="cartao">
+      <h2>Nova solicitação</h2>
+      <form id="cadastro">
+        <label>Solicitante (chave) <input name="chave" maxlength="80" required></label>
+        <label>Ordem <input name="ordem" maxlength="80" required></label>
+        <label>Ação
+          <select name="acao">
+            <option value="incluir">Incluir</option>
+            <option value="excluir">Excluir</option>
+            <option value="renivelar">Renivelar</option>
+          </select>
+        </label>
+        <label>Motivo <input name="motivo" maxlength="500" required></label>
+        <button id="adicionar" class="principal" type="submit" disabled>Adicionar ordem</button>
+      </form>
+    </section>
+
+    <p id="mensagem" role="status"></p>
+    <nav class="vistas" aria-label="Visualização">
+      <button id="ver-ordens" type="button" aria-pressed="true">Todas as ordens</button>
+      <button id="ver-log" type="button" aria-pressed="false">Log de ações</button>
+    </nav>
+    <div id="caixas"></div>
+    <section id="log" class="cartao" hidden>
+      <h2>Log de ações</h2>
+      <div id="eventos"></div>
+    </section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="pergunta">
+    <form id="confirmacao">
+      <h2 id="pergunta"></h2>
+      <label>Chave de quem executa
+        <input name="chave" type="text" required maxlength="80">
+      </label>
+      <label id="campo-motivo">Motivo da remoção
+        <textarea name="motivo" maxlength="500" rows="3"></textarea>
+      </label>
+      <p id="erro" role="alert"></p>
+      <div class="acoes">
+        <button id="cancelar" type="button">Cancelar</button>
+        <button id="confirmar" class="perigo" type="submit">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

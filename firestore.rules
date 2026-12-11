@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function painel() {
+      return /databases/$(db)/documents/paineis/nivelamento;
+    }
+
+    function limpeza(g) {
+      return /databases/$(db)/documents/paineis/nivelamento/geracoes/$(g);
+    }
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function texto(valor, limite) {
+      return valor is string && valor.size() > 0 && valor.size() <= limite
+        && valor.matches('(?s).*[^\\s].*');
+    }
+
+    match /paineis/nivelamento {
+      allow get: if autenticado();
+      allow create: if autenticado() && request.resource.data == {'geracao': 0};
+
+      allow update: if autenticado()
+        && request.resource.data.keys().hasOnly(['geracao', 'ultimaLimpeza'])
+        && request.resource.data.geracao == resource.data.geracao + 1
+        && request.resource.data.ultimaLimpeza == string(resource.data.geracao)
+        && !exists(limpeza(request.resource.data.ultimaLimpeza))
+        && getAfter(limpeza(request.resource.data.ultimaLimpeza)).data.geracao
+          == resource.data.geracao;
+
+      match /geracoes/{g} {
+        allow create: if autenticado()
+          && request.resource.data.keys().hasOnly(['geracao', 'chave', 'limpoEm'])
+          && request.resource.data.geracao == get(painel()).data.geracao
+          && g == string(request.resource.data.geracao)
+          && texto(request.resource.data.chave, 80)
+          && request.resource.data.limpoEm == request.time
+          && getAfter(painel()).data.geracao == request.resource.data.geracao + 1
+          && getAfter(painel()).data.ultimaLimpeza == g;
+
+        match /ordens/{id} {
+          function ativa() {
+            return g == string(get(painel()).data.geracao);
+          }
+
+          allow read: if autenticado() && ativa();
+
+          allow create: if autenticado() && ativa()
+            && request.resource.data.keys().hasOnly([
+              'chave', 'ordem', 'acao', 'motivo', 'solicitado', 'removido', 'criadoEm'
+            ])
+            && texto(request.resource.data.chave, 80)
+            && texto(request.resource.data.ordem, 80)
+            && texto(request.resource.data.motivo, 500)
+            && request.resource.data.acao in ['incluir', 'excluir', 'renivelar']
+            && request.resource.data.solicitado == false
+            && request.resource.data.removido == false
+            && request.resource.data.criadoEm == request.time;
+
+          allow update: if autenticado() && ativa() && resource.data.removido == false
+            && (
+              (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solicitado'])
+                && request.resource.data.solicitado is bool
+              )
+              ||
+              (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'removido', 'chaveRemocao', 'motivoRemocao', 'removidoEm'
+                ])
+                && request.resource.data.removido == true
+                && request.resource.data.chaveRemocao is string
+                && request.resource.data.chaveRemocao.matches('^[A-Za-z0-9]{4}$')
+                && texto(request.resource.data.motivoRemocao, 500)
+                && request.resource.data.removidoEm == request.time
+              )
+            );
+        }
+      }
+    }
+  }
+}

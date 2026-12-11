@@ -1,0 +1,143 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; color: #17312b; background: #f2f6f4; font: 16px/1.5 system-ui, sans-serif }
+header { display: flex; justify-content: space-between; gap: 12px; padding: 16px max(20px, calc((100% - 1160px)/2)); background: #142f2b; color: #fff }
+header span { color: #c6ebdc }
+main { width: min(1160px, calc(100% - 36px)); margin: 28px auto }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.04em }
+h2 { font-size: 1.2rem; margin-bottom: 12px }
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px }
+.cartao, dialog { border: 1px solid #cddfd6; border-radius: 12px; background: #fff; padding: 16px }
+#cadastro { display: grid; grid-template-columns: 1fr 1fr 1fr 2fr auto; gap: 12px; align-items: end }
+label { display: grid; gap: 5px; min-width: 0; font-size: .875rem; font-weight: 650 }
+input, textarea, select, button { font: inherit }
+input:not([type=checkbox]), textarea, select { width: 100%; padding: 8px; border: 1px solid #aebfb8; border-radius: 7px; color: inherit; background: #fff }
+button { padding: 8px 12px; border: 1px solid #aebfb8; border-radius: 7px; background: #fff; color: inherit; cursor: pointer }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #3b7c69; outline-offset: 2px }
+.principal, .vistas [aria-pressed=true] { background: #146046; color: #fff; border-color: #146046 }
+.perigo { color: #a22936; border-color: #dca4ad }
+#mensagem { min-height: 1.5rem; margin: 12px 0 }
+.vistas, .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px }
+#caixas { display: grid; gap: 12px }
+.caixa { border: 2px solid var(--cor) }
+.caixa h2 { color: var(--cor) }
+[data-acao=incluir] { --cor: #13734d }
+[data-acao=excluir] { --cor: #a8323d }
+[data-acao=renivelar] { --cor: #245aab }
+.rolagem { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem }
+th, td { padding: 8px; border-bottom: 1px solid #d9e5df }
+th { background: #f1f6f3; white-space: nowrap }
+td { white-space: pre-wrap; overflow-wrap: anywhere }
+td button { white-space: nowrap }
+td input { accent-color: #146046 }
+tr:last-child td { border-bottom: 0 }
+dialog { width: min(460px, calc(100% - 32px)); color: inherit }
+dialog form { display: grid; gap: 12px }
+dialog::backdrop { background: #142f2b99 }
+dialog .acoes { justify-content: flex-end; margin: 0 }
+#erro { color: #a22936 }
+#erro:empty { display: none }
+@media (max-width: 850px) { #cadastro { grid-template-columns: 1fr 1fr } }
+@media (max-width: 460px) {
+  .topo { align-items: flex-start; flex-direction: column }
+  #cadastro { grid-template-columns: 1fr }
+}
+
+/* INICIO DO VISUAL AZUL */
+:root {
+  --azul-principal: #174aa5;
+  --azul-escuro: #142c56;
+  --azul-claro: #eef5ff;
+  --borda-azul: #c3d6ee;
+}
+
+body {
+  background: var(--azul-claro);
+  color: var(--azul-escuro);
+}
+
+header {
+  background: var(--azul-escuro);
+  border-bottom: 4px solid #5689e5;
+}
+
+header span { color: #dbeaff }
+.topo { margin-bottom: 22px }
+
+.cartao,
+dialog {
+  background: #fff;
+  color: var(--azul-escuro);
+  border: 2px solid var(--borda-azul);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px #142c5610;
+}
+
+#caixas { gap: 16px }
+
+#caixas .cartao[data-acao] {
+  border: 3px solid var(--cor);
+  border-top-width: 5px;
+}
+
+button,
+input:not([type=checkbox]),
+select,
+textarea {
+  border-width: 2px;
+  border-radius: 9px;
+}
+
+input:not([type=checkbox]),
+select,
+textarea {
+  border-color: var(--borda-azul);
+}
+
+button:not(.perigo) {
+  color: var(--azul-principal);
+  border-color: var(--borda-azul);
+}
+
+button.principal,
+.vistas button[aria-pressed="true"] {
+  background: var(--azul-principal);
+  border-color: var(--azul-principal);
+  color: #fff;
+}
+
+:focus-visible {
+  outline-color: #3274d8;
+}
+
+.rolagem {
+  border: 1px solid var(--borda-azul);
+  border-radius: 10px;
+}
+
+th,
+td {
+  padding: 10px;
+  border-bottom-color: #dce7f5;
+}
+
+th {
+  background: #eaf2ff;
+  color: var(--azul-escuro);
+}
+
+#caixas tbody tr:has(input[type="checkbox"]:checked) > td {
+  background: #d6f3df;
+  color: #12452c;
+  border-bottom-color: #a9dabb;
+}
+
+#caixas input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #16834e;
+}
+/* FIM DO VISUAL AZUL */
