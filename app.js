@@ -152,6 +152,46 @@ function render() {
 $('ver-ordens').onclick = () => { vista = 'ordens'; render(); };
 $('ver-log').onclick = () => { vista = 'log'; render(); };
 
+async function cadastrarOrdemUnica(item) {
+  const geracaoDoCadastro = geracao;
+
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    const estado = (await api.getDocFromServer(painel)).data();
+    if (estado.geracao !== geracaoDoCadastro) {
+      throw new Error('O painel foi limpo em outro acesso. Tente novamente.');
+    }
+
+    const colecao = ordens(geracaoDoCadastro);
+    const consulta = api.query(colecao, api.where('ordem', '==', item.ordem));
+    const resultado = await api.getDocsFromServer(consulta);
+    const existente = resultado.docs.find(doc => !doc.data().removido);
+    if (existente) {
+      const grupo = formatos.find(([acao]) => acao === existente.data().acao);
+      throw new Error('A ordem ' + item.ordem + ' já está em ' + (grupo?.[1] ?? 'uma das caixas') + '.');
+    }
+
+    const revisao = estado.revisaoCadastro ?? 0;
+    const referencia = api.doc(colecao);
+    const gravado = await api.runTransaction(banco, async transacao => {
+      const atual = (await transacao.get(painel)).data();
+      if (atual.geracao !== geracaoDoCadastro) {
+        throw new Error('O painel foi limpo em outro acesso. Tente novamente.');
+      }
+      if ((atual.revisaoCadastro ?? 0) !== revisao) return false;
+
+      transacao.update(painel, { revisaoCadastro: revisao + 1 });
+      transacao.set(referencia, {
+        ...item, solicitado: false, removido: false, criadoEm: api.serverTimestamp()
+      });
+      return true;
+    });
+
+    if (gravado) return;
+  }
+
+  throw new Error('Há outros cadastros em andamento. Tente novamente.');
+}
+
 cadastro.onsubmit = async evento => {
   evento.preventDefault();
   if (!online() || salvando) return;
@@ -166,9 +206,7 @@ cadastro.onsubmit = async evento => {
   salvando = true;
   render();
   try {
-    await api.addDoc(ordens(geracao), {
-      ...item, solicitado: false, removido: false, criadoEm: api.serverTimestamp()
-    });
+    await cadastrarOrdemUnica(item);
     cadastro.reset();
     cadastro.elements.chave.value = item.chave;
     cadastro.elements.acao.value = item.acao;
@@ -289,31 +327,38 @@ async function iniciar() {
     if (!(await transacao.get(painel)).exists()) transacao.set(painel, { geracao: 0 });
   });
 
-  const opcoes = { includeMetadataChanges: true };
-  let pararOrdens;
-  api.onSnapshot(painel, opcoes, estado => {
-    painelOnline = !estado.metadata.fromCache;
-    const numero = estado.data()?.geracao;
-    if (!Number.isInteger(numero)) {
-      falha(new Error('Geracão do painel indisponível.'));
-      return;
-    }
+  let consultando = false;
 
-    if (numero !== geracao) {
-      pararOrdens?.();
-      geracao = numero;
-      registros = [];
-      listaOnline = false;
-      pararOrdens = api.onSnapshot(ordens(numero), opcoes, resultado => {
-        if (numero !== geracao) return;
-        registros = resultado.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        registros.sort((a, b) => (b.criadoEm?.toMillis() ?? 0) - (a.criadoEm?.toMillis() ?? 0));
-        listaOnline = !resultado.metadata.fromCache;
-        render();
-      }, erro => { if (numero === geracao) falha(erro); });
+  async function atualizarDados() {
+    if (consultando) return;
+    consultando = true;
+    try {
+      const estado = (await api.getDocFromServer(painel)).data();
+      const resultado = await api.getDocsFromServer(ordens(estado.geracao));
+      const novos = resultado.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      novos.sort((a, b) => (b.criadoEm?.toMillis() ?? 0) - (a.criadoEm?.toMillis() ?? 0));
+      const mudou = geracao !== estado.geracao || !online()
+        || JSON.stringify(novos)
+          !== JSON.stringify(registros);
+
+      geracao = estado.geracao;
+      painelOnline = true;
+      listaOnline = true;
+      if (!mudou) return;
+
+      registros = novos;
+      render();
+    } catch (erro) {
+      // Uma limpeza simultânea pode invalidar a consulta da geração anterior.
+      // A próxima atualização consulta novamente a geração atual.
+      if (online() || $('conexao').textContent !== 'Falha de conexão') falha(erro);
+    } finally {
+      consultando = false;
     }
-    render();
-  }, falha);
+  }
+
+  await atualizarDados();
+  window.setInterval(atualizarDados, 2000);
 }
 
 render();

@@ -22,13 +22,21 @@ service cloud.firestore {
       allow get: if autenticado();
       allow create: if autenticado() && request.resource.data == {'geracao': 0};
 
-      allow update: if autenticado()
-        && request.resource.data.keys().hasOnly(['geracao', 'ultimaLimpeza'])
-        && request.resource.data.geracao == resource.data.geracao + 1
-        && request.resource.data.ultimaLimpeza == string(resource.data.geracao)
-        && !exists(limpeza(request.resource.data.ultimaLimpeza))
-        && getAfter(limpeza(request.resource.data.ultimaLimpeza)).data.geracao
-          == resource.data.geracao;
+      allow update: if autenticado() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revisaoCadastro'])
+          && request.resource.data.revisaoCadastro is int
+          && request.resource.data.revisaoCadastro == resource.data.get('revisaoCadastro', 0) + 1
+        )
+        ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['geracao', 'ultimaLimpeza'])
+          && request.resource.data.geracao == resource.data.geracao + 1
+          && request.resource.data.ultimaLimpeza == string(resource.data.geracao)
+          && !exists(limpeza(request.resource.data.ultimaLimpeza))
+          && getAfter(limpeza(request.resource.data.ultimaLimpeza)).data.geracao == resource.data.geracao
+        )
+      );
 
       match /geracoes/{g} {
         allow create: if autenticado()
@@ -48,6 +56,8 @@ service cloud.firestore {
           allow read: if autenticado() && ativa();
 
           allow create: if autenticado() && ativa()
+            && getAfter(painel()).data.geracao == get(painel()).data.geracao
+            && getAfter(painel()).data.revisaoCadastro == get(painel()).data.get('revisaoCadastro', 0) + 1
             && request.resource.data.keys().hasOnly([
               'chave', 'ordem', 'acao', 'motivo', 'solicitado', 'removido', 'criadoEm'
             ])
